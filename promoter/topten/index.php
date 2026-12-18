@@ -250,6 +250,7 @@ $remainingEarners = array_slice($topEarners, 3);
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: #fff;
+            white-space: nowrap;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         .rank-first .podium-badge-pill { background: var(--gold-gradient); color: #713f12; font-size: 13px;}
@@ -390,26 +391,38 @@ $remainingEarners = array_slice($topEarners, 3);
 
         /* Responsive Breakpoints */
         @media (max-width: 992px) {
+            .content-wrapper {
+                padding: 20px !important;
+                padding-top: calc(var(--topbar-height) + 20px) !important;
+                margin-left: 0 !important;
+            }
             .board-top-bar {
                 flex-direction: column;
-                align-items: flex-start;
+                align-items: stretch;
+                gap: 16px;
+                margin-bottom: 28px;
+            }
+            .board-top-bar form {
+                width: 100%;
             }
             .week-selector {
                 width: 100%;
+                min-width: 0;
             }
             .podium-wrapper {
                 grid-template-columns: 1fr;
-                gap: 24px;
+                gap: 20px;
+                margin-bottom: 32px;
             }
             .podium-card {
                 width: 100% !important;
                 order: unset !important;
-                padding: 32px !important;
+                padding: 28px 20px !important;
                 min-height: auto !important;
             }
             .podium-img {
-                width: 100px !important;
-                height: 100px !important;
+                width: 96px !important;
+                height: 96px !important;
             }
         }
 
@@ -432,11 +445,111 @@ $remainingEarners = array_slice($topEarners, 3);
 
         @media (max-width: 768px) {
             .content-wrapper {
-                padding: 20px;
-                margin-left: 0;
+                padding: 16px !important;
+                padding-top: calc(var(--topbar-height) + 16px) !important;
+                margin-left: 0 !important;
             }
             .title-group h1 {
-                font-size: 28px;
+                font-size: 24px;
+                gap: 10px;
+                line-height: 1.25;
+            }
+            .title-group p {
+                font-size: 13px;
+            }
+            .week-selector {
+                padding: 12px 14px;
+                font-size: 13px;
+            }
+            .podium-card {
+                padding: 24px 16px !important;
+                border-radius: 18px;
+            }
+            .podium-name,
+            .rank-first .podium-name,
+            .rank-second .podium-name,
+            .rank-third .podium-name {
+                font-size: 18px;
+                word-break: break-word;
+            }
+            .podium-id {
+                margin-bottom: 14px;
+                font-size: 12px;
+            }
+            .podium-earnings,
+            .rank-first .podium-earnings,
+            .rank-second .podium-earnings,
+            .rank-third .podium-earnings {
+                font-size: 24px;
+            }
+            .applaud-trigger {
+                margin-top: 16px;
+                padding: 9px 16px;
+                font-size: 12px;
+            }
+            .list-wrapper {
+                padding: 8px;
+                border-radius: 18px;
+            }
+            .list-row {
+                padding: 12px;
+                gap: 10px;
+            }
+            .list-left {
+                gap: 10px;
+                flex: 1;
+                min-width: 0;
+            }
+            .list-rank {
+                width: 26px;
+                font-size: 13px;
+                flex-shrink: 0;
+            }
+            .list-img {
+                width: 42px;
+                height: 42px;
+                flex-shrink: 0;
+            }
+            .list-meta {
+                min-width: 0;
+                flex: 1;
+            }
+            .list-meta h4 {
+                font-size: 14px;
+                overflow-wrap: anywhere;
+            }
+            .list-meta p {
+                font-size: 11px;
+                overflow-wrap: anywhere;
+            }
+            .list-right {
+                flex-shrink: 0;
+            }
+            .list-earnings {
+                font-size: 15px;
+            }
+            .list-label {
+                font-size: 10px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .title-group h1 {
+                font-size: 21px;
+            }
+            .list-row {
+                padding: 10px 8px;
+                gap: 8px;
+            }
+            .list-left {
+                gap: 8px;
+            }
+            .list-img {
+                width: 36px;
+                height: 36px;
+            }
+            .list-earnings {
+                font-size: 14px;
             }
         }
     </style>
@@ -576,6 +689,11 @@ $remainingEarners = array_slice($topEarners, 3);
         function adjustContent() {
             if (!sidebar || !content) return;
 
+            if (window.innerWidth <= 992) {
+                content.style.marginLeft = '0';
+                return;
+            }
+
             if (sidebar.classList.contains('collapsed')) {
                 content.style.marginLeft = 'var(--sidebar-collapsed-width)';
             } else {
@@ -584,6 +702,7 @@ $remainingEarners = array_slice($topEarners, 3);
         }
 
         adjustContent();
+        window.addEventListener('resize', adjustContent);
 
         if (sidebar) {
             const observer = new MutationObserver(adjustContent);
