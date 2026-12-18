@@ -118,6 +118,10 @@ try {
             throw new Exception("Invalid withdrawal amount.");
         }
 
+        if ($amount < 500) {
+            throw new Exception("Minimum withdrawal amount is ₹500.");
+        }
+
         if ($amount > $balance) {
             throw new Exception("Insufficient balance.");
         }
@@ -762,13 +766,16 @@ try {
                 <i class="fas fa-money-bill-wave"></i>
                 Request Withdrawal
             </h2>
-            <form method="POST" action="">
+            <form method="POST" action="" id="withdrawForm">
                 <div class="form-group">
                     <label for="withdraw_amount">Withdrawal Amount</label>
                     <input type="number" id="withdraw_amount" name="withdraw_amount" class="form-control"
-                        min="1" max="<?php echo $balance; ?>" step="0.01" required>
+                        min="500" max="<?php echo $balance; ?>" step="0.01" placeholder="Minimum ₹500" required>
+                    <small id="withdrawAmountHint" style="display: block; margin-top: 8px; font-size: 13px; color: <?php echo $balance < 500 ? 'var(--error-color)' : 'var(--text-secondary)'; ?>;">
+                        <?php echo $balance < 500 ? 'Minimum available balance of ₹500.00 is required to request a withdrawal.' : 'Minimum withdrawal amount is ₹500.00'; ?>
+                    </small>
                 </div>
-                <button type="submit" class="btn" <?php echo $balance <= 0 ? 'disabled' : ''; ?>>
+                <button type="submit" id="withdrawSubmitBtn" class="btn" disabled>
                     <i class="fas fa-money-bill-wave"></i>
                     Request Withdrawal
                 </button>
@@ -881,6 +888,66 @@ try {
             observer.observe(sidebar, {
                 attributes: true
             });
+
+            // Enforce minimum withdrawal amount of 500
+            const withdrawInput = document.getElementById('withdraw_amount');
+            const withdrawSubmitBtn = document.getElementById('withdrawSubmitBtn');
+            const withdrawAmountHint = document.getElementById('withdrawAmountHint');
+            const withdrawForm = document.getElementById('withdrawForm');
+            const availableBalance = <?php echo json_encode((float)$balance); ?>;
+            const minWithdrawAmount = 500;
+
+            function validateWithdrawAmount() {
+                if (!withdrawInput || !withdrawSubmitBtn) return;
+
+                const rawValue = withdrawInput.value.trim();
+                const amount = parseFloat(rawValue);
+
+                if (availableBalance < minWithdrawAmount) {
+                    withdrawSubmitBtn.disabled = true;
+                    if (withdrawAmountHint) {
+                        withdrawAmountHint.textContent = 'Minimum available balance of ₹500.00 is required to request a withdrawal.';
+                        withdrawAmountHint.style.color = 'var(--error-color)';
+                    }
+                    return;
+                }
+
+                if (rawValue === '' || isNaN(amount) || amount < minWithdrawAmount) {
+                    withdrawSubmitBtn.disabled = true;
+                    if (withdrawAmountHint) {
+                        if (rawValue !== '' && !isNaN(amount) && amount < minWithdrawAmount) {
+                            withdrawAmountHint.textContent = 'Minimum withdrawal amount is ₹500.00.';
+                            withdrawAmountHint.style.color = 'var(--error-color)';
+                        } else {
+                            withdrawAmountHint.textContent = 'Minimum withdrawal amount is ₹500.00';
+                            withdrawAmountHint.style.color = 'var(--text-secondary)';
+                        }
+                    }
+                    return;
+                }
+
+                withdrawSubmitBtn.disabled = false;
+                if (withdrawAmountHint) {
+                    withdrawAmountHint.textContent = 'Minimum withdrawal amount is ₹500.00';
+                    withdrawAmountHint.style.color = 'var(--text-secondary)';
+                }
+            }
+
+            if (withdrawInput) {
+                withdrawInput.addEventListener('input', validateWithdrawAmount);
+                withdrawInput.addEventListener('change', validateWithdrawAmount);
+                validateWithdrawAmount();
+            }
+
+            if (withdrawForm) {
+                withdrawForm.addEventListener('submit', function(e) {
+                    const amount = parseFloat(withdrawInput ? withdrawInput.value.trim() : '');
+                    if (isNaN(amount) || amount < minWithdrawAmount || availableBalance < minWithdrawAmount) {
+                        e.preventDefault();
+                        validateWithdrawAmount();
+                    }
+                });
+            }
         });
     </script>
 </body>
