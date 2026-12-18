@@ -98,6 +98,25 @@
         transform: rotate(180deg);
     }
 
+    .mobile-close-btn {
+        display: none;
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        color: var(--text-color);
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        font-size: 18px;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease;
+    }
+
+    .mobile-close-btn:hover {
+        background: rgba(255, 255, 255, 0.28);
+    }
+
     .sidebar-menu {
         padding: 10px 0;
         list-style: none;
@@ -302,12 +321,49 @@
     } */
 
     @media (max-width: 992px) {
+        html, body {
+            overflow-x: hidden;
+        }
+        body.sidebar-mobile-open {
+            overflow: hidden;
+        }
         .sidebar {
-            left: -260px !important;
+            left: -280px !important;
             width: var(--sidebar-width) !important;
+            height: 100vh;
+            height: 100dvh;
+            z-index: 1001 !important;
+            transition: left var(--transition-speed) ease !important;
         }
         .sidebar.open {
             left: 0 !important;
+        }
+        .sidebar .sidebar-logo span,
+        .sidebar.collapsed .sidebar-logo span,
+        .sidebar .sidebar-menu .link-text,
+        .sidebar.collapsed .sidebar-menu .link-text,
+        .sidebar .section-divider span,
+        .sidebar.collapsed .section-divider span {
+            opacity: 1 !important;
+            width: auto !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+        .sidebar .sidebar-logo {
+            font-size: 18px;
+        }
+        .sidebar .sidebar-logo i {
+            margin-right: 10px;
+            font-size: 20px;
+        }
+        .sidebar .sidebar-menu {
+            padding-bottom: 80px;
+        }
+        .sidebar .section-divider {
+            margin: 22px 15px 10px;
+        }
+        .mobile-close-btn {
+            display: inline-flex !important;
         }
         .content-wrapper {
             margin-left: 0 !important;
@@ -320,6 +376,8 @@
             margin-left: 0 !important;
             width: 100% !important;
         }
+        .sidebar:hover~.content-wrapper,
+        .sidebar:hover+.content-wrapper,
         .sidebar.collapsed:hover~.content-wrapper,
         .sidebar.collapsed:hover+.content-wrapper {
             margin-left: 0 !important;
@@ -327,6 +385,7 @@
         }
         .topbar {
             left: 0 !important;
+            width: 100% !important;
         }
         .toggle-btn {
             display: none !important;
@@ -352,6 +411,9 @@
         <div class="toggle-btn" id="toggle-sidebar">
             <i class="fas fa-angle-left"></i>
         </div>
+        <button type="button" class="mobile-close-btn" id="promoterMobileSidebarClose" aria-label="Close Sidebar">
+            <i class="fas fa-times"></i>
+        </button>
     </div>
 
     <ul class="sidebar-menu">
@@ -495,20 +557,47 @@
         const sidebar = document.getElementById('sidebar');
         const toggleBtn = document.getElementById('toggle-sidebar');
         const contentWrapper = document.querySelector('.content-wrapper');
-        const topBar = document.querySelector('.top-bar'); // Select the top bar element
+        const topBar = document.querySelector('.top-bar');
+        const isDesktop = () => window.innerWidth > 992;
 
-        // Set sidebar to collapsed by default
-        sidebar.classList.add('collapsed');
-        document.body.classList.add('sidebar-collapsed');
+        function applyResponsiveState() {
+            if (isDesktop()) {
+                sidebar.classList.remove('open');
+                document.body.classList.remove('sidebar-mobile-open');
+                const overlayEl = document.getElementById('promoterSidebarOverlay');
+                if (overlayEl) overlayEl.style.display = 'none';
 
-        // Save sidebar state to localStorage
-        localStorage.setItem('sidebarState', 'collapsed');
+                sidebar.classList.add('collapsed');
+                document.body.classList.add('sidebar-collapsed');
+                localStorage.setItem('sidebarState', 'collapsed');
+                if (contentWrapper) {
+                    contentWrapper.style.marginLeft = 'var(--sidebar-collapsed-width)';
+                    contentWrapper.style.width = 'calc(100% - var(--sidebar-collapsed-width))';
+                }
+            } else {
+                sidebar.classList.remove('collapsed');
+                document.body.classList.remove('sidebar-collapsed');
+                if (contentWrapper) {
+                    contentWrapper.style.marginLeft = '';
+                    contentWrapper.style.width = '';
+                }
+                if (topBar) {
+                    topBar.style.marginLeft = '';
+                    topBar.style.width = '';
+                }
+            }
+        }
 
-        // Add hover event listeners for sidebar
+        applyResponsiveState();
+        window.addEventListener('resize', applyResponsiveState);
+
+        // Add hover event listeners for desktop collapsed sidebar
         sidebar.addEventListener('mouseenter', function() {
-            if (sidebar.classList.contains('collapsed')) {
-                contentWrapper.style.marginLeft = 'var(--sidebar-width)';
-                contentWrapper.style.width = 'calc(100% - var(--sidebar-width))';
+            if (isDesktop() && sidebar.classList.contains('collapsed')) {
+                if (contentWrapper) {
+                    contentWrapper.style.marginLeft = 'var(--sidebar-width)';
+                    contentWrapper.style.width = 'calc(100% - var(--sidebar-width))';
+                }
 
                 // Adjust top bar margin
                 if (topBar) {
@@ -519,9 +608,11 @@
         });
 
         sidebar.addEventListener('mouseleave', function() {
-            if (sidebar.classList.contains('collapsed')) {
-                contentWrapper.style.marginLeft = 'var(--sidebar-collapsed-width)';
-                contentWrapper.style.width = 'calc(100% - var(--sidebar-collapsed-width))';
+            if (isDesktop() && sidebar.classList.contains('collapsed')) {
+                if (contentWrapper) {
+                    contentWrapper.style.marginLeft = 'var(--sidebar-collapsed-width)';
+                    contentWrapper.style.width = 'calc(100% - var(--sidebar-collapsed-width))';
+                }
 
                 // Adjust top bar margin
                 if (topBar) {
@@ -533,14 +624,17 @@
 
         if (toggleBtn) {
             toggleBtn.addEventListener('click', function() {
+                if (!isDesktop()) return;
                 sidebar.classList.toggle('collapsed');
                 document.body.classList.toggle('sidebar-collapsed');
 
                 // Save sidebar state to localStorage
                 if (sidebar.classList.contains('collapsed')) {
                     localStorage.setItem('sidebarState', 'collapsed');
-                    contentWrapper.style.marginLeft = 'var(--sidebar-collapsed-width)';
-                    contentWrapper.style.width = 'calc(100% - var(--sidebar-collapsed-width))';
+                    if (contentWrapper) {
+                        contentWrapper.style.marginLeft = 'var(--sidebar-collapsed-width)';
+                        contentWrapper.style.width = 'calc(100% - var(--sidebar-collapsed-width))';
+                    }
 
                     // Adjust top bar margin
                     if (topBar) {
@@ -550,8 +644,10 @@
                 } else {
                     localStorage.setItem('sidebarState', 'expanded');
                     document.body.classList.remove('sidebar-collapsed');
-                    contentWrapper.style.marginLeft = 'var(--sidebar-width)';
-                    contentWrapper.style.width = 'calc(100% - var(--sidebar-width))';
+                    if (contentWrapper) {
+                        contentWrapper.style.marginLeft = 'var(--sidebar-width)';
+                        contentWrapper.style.width = 'calc(100% - var(--sidebar-width))';
+                    }
 
                     // Adjust top bar margin
                     if (topBar) {
@@ -574,6 +670,7 @@
 
         // Mobile sidebar toggle logic
         const mobileToggle = document.getElementById('promoterMobileSidebarToggle');
+        const mobileClose = document.getElementById('promoterMobileSidebarClose');
         
         // Create overlay
         let overlay = document.getElementById('promoterSidebarOverlay');
@@ -584,28 +681,45 @@
             document.body.appendChild(overlay);
         }
 
+        function closeMobileSidebar() {
+            sidebar.classList.remove('open');
+            document.body.classList.remove('sidebar-mobile-open');
+            overlay.style.display = 'none';
+        }
+
+        function openMobileSidebar() {
+            sidebar.classList.remove('collapsed');
+            sidebar.classList.add('open');
+            document.body.classList.add('sidebar-mobile-open');
+            overlay.style.display = 'block';
+        }
+
         if (mobileToggle && sidebar) {
             mobileToggle.addEventListener('click', function(e) {
                 e.stopPropagation();
-                sidebar.classList.toggle('open');
                 if (sidebar.classList.contains('open')) {
-                    overlay.style.display = 'block';
+                    closeMobileSidebar();
                 } else {
-                    overlay.style.display = 'none';
+                    openMobileSidebar();
                 }
             });
 
-            overlay.addEventListener('click', function() {
-                sidebar.classList.remove('open');
-                overlay.style.display = 'none';
-            });
+            if (mobileClose) {
+                mobileClose.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    closeMobileSidebar();
+                });
+            }
+
+            overlay.addEventListener('click', closeMobileSidebar);
             
             // Close sidebar on link clicks on mobile
             const sidebarLinks = sidebar.querySelectorAll('.sidebar-menu a');
             sidebarLinks.forEach(link => {
                 link.addEventListener('click', function() {
-                    sidebar.classList.remove('open');
-                    overlay.style.display = 'none';
+                    if (!isDesktop()) {
+                        closeMobileSidebar();
+                    }
                 });
             });
         }

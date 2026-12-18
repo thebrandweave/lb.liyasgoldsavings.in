@@ -453,15 +453,24 @@
         const sidebar = document.getElementById('sidebar');
         const topbar = document.getElementById('topbar');
 
+        function updateTopbarPosition() {
+            if (!topbar || !sidebar) return;
+            if (window.innerWidth <= 992) {
+                topbar.style.left = '0';
+                return;
+            }
+            if (sidebar.classList.contains('collapsed')) {
+                topbar.style.left = 'var(--sidebar-collapsed-width)';
+            } else {
+                topbar.style.left = 'var(--sidebar-width)';
+            }
+        }
+
         // Ensure topbar adjusts when sidebar state changes
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
                 if (mutation.attributeName === 'class') {
-                    if (sidebar.classList.contains('collapsed')) {
-                        topbar.style.left = 'var(--sidebar-collapsed-width)';
-                    } else {
-                        topbar.style.left = 'var(--sidebar-width)';
-                    }
+                    updateTopbarPosition();
                 }
             });
         });
@@ -470,11 +479,7 @@
             attributes: true
         });
 
-        // Initialize topbar position based on sidebar state
-        if (sidebar.classList.contains('collapsed')) {
-            topbar.style.left = 'var(--sidebar-collapsed-width)';
-        } else {
-            topbar.style.left = 'var(--sidebar-width)';
-        }
+        window.addEventListener('resize', updateTopbarPosition);
+        updateTopbarPosition();
     });
 </script>
